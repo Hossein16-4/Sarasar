@@ -21,16 +21,17 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $rules = [
-            'name' => 'required|string|max:255',
-            'avatar' => 'nullable|image|max:2048',
+            'name' => ['required', 'string', 'max:255'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ];
 
         if ($user->isHotel()) {
             $rules += [
-                'city' => 'required|string|max:255',
-                'address' => 'nullable|string|max:255',
-                'star_rating' => 'nullable|integer|min:1|max:5',
-                'bio' => 'nullable|string|max:1000',
+                'city' => ['required', 'string', 'max:255'],
+                'address' => ['nullable', 'string', 'max:255'],
+                'star_rating' => ['nullable', 'integer', 'min:1', 'max:5'],
+                'bio' => ['nullable', 'string', 'max:1000'],
             ];
         }
 
@@ -44,6 +45,12 @@ class ProfileController extends Controller
             }
 
             $user->avatar = $request->file('avatar')->store('avatars', 'public');
+        } elseif ($request->boolean('remove_avatar')) {
+            if ($user->avatar) {
+                Storage::disk('public')->delete($user->avatar);
+            }
+
+            $user->avatar = null;
         }
 
         $user->save();

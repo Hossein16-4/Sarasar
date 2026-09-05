@@ -41,10 +41,12 @@ test('conversation list shows the unread badge count', function () {
     $customer = User::factory()->make(['id' => 1, 'role' => 'customer', 'name' => 'مشتری']);
     $hotel = User::factory()->make(['id' => 2, 'role' => 'hotel', 'name' => 'هتل']);
     $conversation = new Conversation([
-        'id' => 99,
         'customer_id' => $customer->id,
         'hotel_id' => $hotel->id,
     ]);
+    $conversation->id = 99;
+    $conversation->exists = true;
+    $conversation->unread_count = 2;
     $conversation->setRelation('customer', $customer);
     $conversation->setRelation('hotel', $hotel);
 
@@ -85,9 +87,10 @@ test('sent message shows single tick until read', function () {
 
     $html = Blade::render('<x-message-bubble :message="$message" :authUserId="10" />', ['message' => $sentMessage]);
 
-    $checkCount = substr_count($html, 'fa-check');
-    expect($checkCount)->toBe(1);
-    expect($html)->toContain('title="ارسال شد"');
+    expect($html)
+        ->toContain('fa-check')
+        ->not->toContain('fa-check-double')
+        ->toContain('title="ارسال شد"');
 });
 
 test('sent message shows double tick when read', function () {
@@ -102,9 +105,9 @@ test('sent message shows double tick when read', function () {
 
     $html = Blade::render('<x-message-bubble :message="$message" :authUserId="10" />', ['message' => $readMessage]);
 
-    $checkCount = substr_count($html, 'fa-check');
-    expect($checkCount)->toBe(2);
-    expect($html)->toContain('title="خوانده شد"');
+    expect($html)
+        ->toContain('fa-check-double')
+        ->toContain('title="خوانده شد"');
 });
 
 test('received messages do not show tick indicators', function () {

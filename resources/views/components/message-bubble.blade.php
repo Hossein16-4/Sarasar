@@ -16,11 +16,11 @@ $isRead = $message->read_at !== null;
                     {{ $message->created_at?->format('H:i') ?? '' }}
                 </p>
                 @if($isMine)
-                <div class="flex gap-0.5">
+                <div class="message-status" data-read="{{ $isRead ? 'true' : 'false' }}">
                     @if($isRead)
-                    <i class="fa fa-check-double text-[8px] leading-none" title="خوانده شد"></i>
+                    <i class="fa fa-check-double text-[8px] leading-none" title="خوانده شد" aria-label="خوانده شد"></i>
                     @else
-                    <i class="fa fa-check text-[8px] leading-none" title="ارسال شد"></i>
+                    <i class="fa fa-check text-[8px] leading-none" title="ارسال شد" aria-label="ارسال شد"></i>
                     @endif
                 </div>
                 @endif

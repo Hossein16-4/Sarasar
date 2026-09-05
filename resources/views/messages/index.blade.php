@@ -11,27 +11,26 @@
             @php
             $other = $conversation->otherParticipant(auth()->user());
             $lastMessage = $conversation->lastMessage;
-            $conversationHref = $conversation->exists ? route('messages.show', $conversation) : '#';
-            $unreadCount = $conversation->messages
-            ->filter(fn ($message) => $message->sender_id !== auth()->id() && $message->read_at === null)
-            ->count();
+            $unreadCount = $conversation->unread_count;
             $isUnread = $unreadCount > 0;
             @endphp
-            <a href="{{ $conversationHref }}" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-gray-50">
+            <a
+                href="{{ route('messages.show', $conversation) }}"
+                data-conversation-id="{{ $conversation->id }}"
+                data-unread-row
+                class="flex items-center gap-3 border-r-4 px-4 py-3 transition-colors hover:bg-gray-50 {{ $isUnread ? 'border-cyan-500 bg-cyan-50/60' : 'border-transparent' }}">
                 <div class="relative flex-shrink-0">
                     <img
                         src="{{ $other->avatar ? asset('storage/' . $other->avatar) : asset('images/default-avatar.png') }}"
                         alt="{{ $other->name }}"
                         class="h-12 w-12 rounded-full object-cover">
 
-                    @if($isUnread)
                     <span
                         data-unread-count="{{ $unreadCount }}"
                         aria-label="{{ $unreadCount }} پیام خوانده‌نشده"
-                        class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-cyan-500 to-sky-500 px-1 text-[10px] font-bold leading-none text-white shadow-sm">
+                        class="absolute -right-1 -top-1 {{ $isUnread ? 'flex' : 'hidden' }} h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-cyan-500 to-sky-500 px-1 text-[10px] font-bold leading-none text-white shadow-sm">
                         {{ $unreadCount > 9 ? '9+' : $unreadCount }}
                     </span>
-                    @endif
                 </div>
 
                 <div class="min-w-0 flex-1">
@@ -41,7 +40,7 @@
                         <span class="flex-shrink-0 text-xs text-gray-400">{{ $lastMessage->created_at->diffForHumans() }}</span>
                         @endif
                     </div>
-                    <p class="truncate text-sm {{ $isUnread ? 'font-semibold text-gray-900' : 'text-gray-500' }}">
+                    <p data-unread-preview class="truncate text-sm {{ $isUnread ? 'font-semibold text-gray-900' : 'text-gray-500' }}">
                         {{ $lastMessage?->body ?? 'گفتگو را شروع کنید' }}
                     </p>
                 </div>
@@ -50,4 +49,33 @@
         </div>
         @endif
     </div>
+
+    <script>
+        window.addEventListener('messages:unread-updated', event => {
+            const conversations = event.detail?.conversations || {};
+
+            document.querySelectorAll('[data-unread-row]').forEach(row => {
+                const count = Number(conversations[row.dataset.conversationId] || 0);
+                const badge = row.querySelector('[data-unread-count]');
+                const preview = row.querySelector('[data-unread-preview]');
+                const isUnread = count > 0;
+
+                row.classList.toggle('border-cyan-500', isUnread);
+                row.classList.toggle('bg-cyan-50/60', isUnread);
+                row.classList.toggle('border-transparent', !isUnread);
+
+                badge?.classList.toggle('hidden', !isUnread);
+                badge?.classList.toggle('flex', isUnread);
+
+                if (badge) {
+                    badge.dataset.unreadCount = count;
+                    badge.textContent = count > 99 ? '99+' : count;
+                }
+
+                preview?.classList.toggle('font-semibold', isUnread);
+                preview?.classList.toggle('text-gray-900', isUnread);
+                preview?.classList.toggle('text-gray-500', !isUnread);
+            });
+        });
+    </script>
 </x-layout>

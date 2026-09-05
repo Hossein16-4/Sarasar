@@ -48,6 +48,7 @@ class LoginController extends Controller
         }
 
         if (Auth::attempt($credentials, $remember)) {
+            // preventin session fixation attack
             $request->session()->regenerate();
 
             return redirect()->intended(route('home'))->with('success', 'وارد شدید!');

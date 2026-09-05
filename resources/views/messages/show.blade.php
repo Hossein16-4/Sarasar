@@ -2,75 +2,11 @@
 <x-layout :title="$otherParticipant->name">
     <div
         class="mx-auto flex h-[calc(100vh-160px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white md:mt-4"
-        x-data="{
-            lastId: {{ $conversation->messages->last()?->id ?? 0 }},
-            body: '',
-            sending: false,
-
-            send() {
-                const body = this.body.trim();
-                if (this.sending || !body) return;
-                this.sending = true;
-
-                fetch('{{ route('messages.messages.store', $conversation) }}', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ body }),
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        this.$refs.list.insertAdjacentHTML('beforeend', data.html);
-                        this.lastId = data.id;
-                        this.body = '';
-                        this.scrollToBottom();
-                    })
-                    .finally(() => {
-                        this.sending = false;
-                    });
-            },
-
-            poll() {
-                fetch('{{ route('messages.messages.poll', $conversation) }}?after_id=' + this.lastId, {
-                    headers: { 'Accept': 'application/json' },
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        // Update DOM for messages that were just marked as read
-                        if (data.readMessageIds && data.readMessageIds.length > 0) {
-                            data.readMessageIds.forEach(msgId => {
-                                const msgElement = document.getElementById('message-' + msgId);
-                                if (msgElement) {
-                                    const checkIcons = msgElement.querySelectorAll('.fas.fa-check');
-                                    if (checkIcons.length === 1) {
-                                        // Single tick: add second tick
-                                        const newTick = checkIcons[0].cloneNode(true);
-                                        newTick.setAttribute('title', 'خوانده شد');
-                                        checkIcons[0].parentElement.appendChild(newTick);
-                                    }
-                                }
-                            });
-                        }
-                        
-                        // Add new messages
-                        if (data.html) {
-                            this.$refs.list.insertAdjacentHTML('beforeend', data.html);
-                            this.scrollToBottom();
-                        }
-                        this.lastId = data.lastId;
-                    });
-            },
-
-            scrollToBottom() {
-                this.$nextTick(() => {
-                    this.$refs.list.scrollTop = this.$refs.list.scrollHeight;
-                });
-            },
-        }"
-        x-init="scrollToBottom(); setInterval(() => poll(), 1000);">
+        data-store-url="{{ route('messages.messages.store', $conversation) }}"
+        data-poll-url="{{ route('messages.messages.poll', $conversation) }}"
+        data-last-id="{{ $conversation->messages->last()?->id ?? 0 }}"
+        x-data="chatRoom"
+        x-init="init()">
         <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
             <div class="md:hidden">
                 <x-back-button :href="route('messages.index')" label="بازگشت به لیست پیام‌ها" />
@@ -105,4 +41,118 @@
             </button>
         </form>
     </div>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('chatRoom', () => ({
+                lastId: 0,
+                body: '',
+                sending: false,
+                polling: false,
+                pollTimer: null,
+
+                init() {
+                    this.lastId = Number(this.$root.dataset.lastId || 0);
+                    this.scrollToBottom();
+                    this.pollTimer = setInterval(() => this.poll(), 1000);
+                },
+
+                send() {
+                    const body = this.body.trim();
+                    if (this.sending || !body) return;
+
+                    this.sending = true;
+
+                    fetch(this.$root.dataset.storeUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                body
+                            }),
+                        })
+                        .then(response => {
+                            if (!response.ok) throw new Error('ارسال پیام ناموفق بود.');
+                            return response.json();
+                        })
+                        .then(data => {
+                            this.appendMessages(data.html);
+                            this.lastId = data.id;
+                            this.body = '';
+                            this.scrollToBottom();
+                        })
+                        .catch(error => console.error(error))
+                        .finally(() => {
+                            this.sending = false;
+                        });
+                },
+
+                poll() {
+                    if (this.polling) return;
+
+                    this.polling = true;
+
+                    fetch(`${this.$root.dataset.pollUrl}?after_id=${this.lastId}`, {
+                            headers: {
+                                'Accept': 'application/json'
+                            },
+                        })
+                        .then(response => {
+                            if (!response.ok) throw new Error('دریافت پیام‌ها ناموفق بود.');
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (data.readMessageIds?.length) {
+                                data.readMessageIds.forEach(messageId => {
+                                    const messageElement = document.getElementById(`message-${messageId}`);
+                                    const status = messageElement?.querySelector('.message-status');
+
+                                    if (status && status.dataset.read !== 'true') {
+                                        status.dataset.read = 'true';
+                                        status.innerHTML = '<i class="fa fa-check-double text-[8px] leading-none" title="خوانده شد" aria-label="خوانده شد"></i>';
+                                    }
+                                });
+                            }
+
+                            if (data.html) {
+                                this.appendMessages(data.html);
+                                this.scrollToBottom();
+                            }
+
+                            this.lastId = data.lastId;
+                        })
+                        .catch(error => console.error(error))
+                        .finally(() => {
+                            this.polling = false;
+                        });
+                },
+
+                appendMessages(html) {
+                    if (!html) return;
+
+                    const container = document.createElement('div');
+                    container.innerHTML = html;
+
+                    Array.from(container.children).forEach(messageElement => {
+                        if (!messageElement.id || !document.getElementById(messageElement.id)) {
+                            this.$refs.list.appendChild(messageElement);
+                        }
+                    });
+                },
+
+                scrollToBottom() {
+                    this.$nextTick(() => {
+                        this.$refs.list.scrollTop = this.$refs.list.scrollHeight;
+                    });
+                },
+
+                destroy() {
+                    clearInterval(this.pollTimer);
+                },
+            }));
+        });
+    </script>
 </x-layout>

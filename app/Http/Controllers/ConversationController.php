@@ -16,6 +16,9 @@ class ConversationController extends Controller
 
         $conversations = $user->conversations()
             ->with(['customer', 'hotel', 'lastMessage'])
+            ->withCount(['messages as unread_count' => fn ($query) => $query
+                ->where('sender_id', '!=', $user->id)
+                ->whereNull('read_at')])
             ->get()
             ->sortByDesc(fn (Conversation $conversation) => $conversation->lastMessage?->created_at ?? $conversation->created_at)
             ->values();

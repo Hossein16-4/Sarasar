@@ -9,6 +9,21 @@ use Illuminate\Http\Request;
 
 class MessageController extends Controller
 {
+    public function unreadCount(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $conversationCounts = $user->conversations()
+            ->withCount(['messages as unread_count' => fn($query) => $query
+                ->where('sender_id', '!=', $user->id)
+                ->whereNull('read_at')])
+            ->pluck('unread_count', 'id');
+
+        return response()->json([
+            'count' => $conversationCounts->sum(),
+            'conversations' => $conversationCounts,
+        ]);
+    }
+
     public function store(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorizeParticipant($conversation, $request->user());
@@ -60,6 +75,12 @@ class MessageController extends Controller
                 ->update(['read_at' => now()]);
         }
 
+        $readMessageIds = $conversation->messages()
+            ->where('sender_id', $request->user()->id)
+            ->whereNotNull('read_at')
+            ->pluck('id')
+            ->all();
+
         $messages = $conversation->messages()
             ->with('sender')
             ->where('id', '>', $validated['after_id'] ?? 0)
@@ -74,7 +95,7 @@ class MessageController extends Controller
         return response()->json([
             'html' => $html,
             'lastId' => $messages->last()?->id ?? $validated['after_id'] ?? 0,
-            'readMessageIds' => $unreadMessages->toArray(),
+            'readMessageIds' => $readMessageIds,
         ]);
     }
 

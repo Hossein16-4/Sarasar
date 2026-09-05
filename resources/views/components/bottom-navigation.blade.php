@@ -6,9 +6,17 @@
         </a>
 
         <div class="space-y-2">
-            <x-nav-link url="{{ route('home') }}" :active="request()->is('/')" icon="home">خانه</x-nav-link>
+            <x-nav-link url="{{ route('home') }}" :active="request()->is('/')" icon="house" iconStyle="solid">خانه</x-nav-link>
             <x-nav-link url="{{ route('search') }}" :active="request()->is('search')" icon="search">جستجو</x-nav-link>
-            <x-nav-link url="{{ route('messages.index') }}" :active="request()->is('messages*')" icon="comments" iconStyle="solid">پیام‌ها</x-nav-link>
+            <x-nav-link
+                url="{{ route('messages.index') }}"
+                :active="request()->is('messages*')"
+                icon="message"
+                iconStyle="solid"
+                :badge="$unreadMessagesCount"
+                badgeKey="messages">
+                پیام‌ها
+            </x-nav-link>
             <x-nav-link url="{{ route('settings.index') }}" :active="request()->is('settings*')" icon="gear">تنظیمات</x-nav-link>
         </div>
 
@@ -39,7 +47,7 @@
             <span>ایجاد</span>
         </a>
         @endif
-        <x-nav-link url="{{ route('messages.index') }}" :active="request()->is('messages*')" icon="comments" iconStyle="regular" :mobile="true">پیام‌ها</x-nav-link>
+        <x-nav-link url="{{ route('messages.index') }}" :active="request()->is('messages*')" icon="message" iconStyle="solid" :mobile="true" :badge="$unreadMessagesCount" badgeKey="messages">پیام‌ها</x-nav-link>
         <x-nav-link url="{{ route('settings.index') }}" :active="request()->is('settings*')" icon="gear" :mobile="true">تنظیمات</x-nav-link>
     </div>
 </nav>

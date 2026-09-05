@@ -58,7 +58,8 @@
                         placeholder="hotel_username"
                         direction="ltr"
                         prefix="@"
-                        maxlength="30" />
+                        maxlength="30"
+                        x-bind:required="role === 'hotel'" />
 
                     <x-inputs.text
                         id="city"

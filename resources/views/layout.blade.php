@@ -23,7 +23,9 @@
      <title>{{$title ?? 'SaraSar'}}</title>
  </head>
 
- <body class="min-h-screen bg-slate-50 text-slate-900 pb-20 md:pb-0 fopen-sans">
+ <body
+     class="min-h-screen bg-slate-50 text-slate-900 pb-20 md:pb-0 fopen-sans"
+     data-unread-messages-url="{{ auth()->check() ? route('messages.unread-count') : '' }}">
      @if(request()->routeIs('login', 'register'))
      <div
          id="auth-intro-loader"
@@ -107,11 +109,16 @@
              scrollToTopButton.classList.toggle('pointer-events-none', !isVisible);
          }
 
-         window.addEventListener('scroll', toggleScrollToTopButton, { passive: true });
+         window.addEventListener('scroll', toggleScrollToTopButton, {
+             passive: true
+         });
          toggleScrollToTopButton();
 
          scrollToTopButton?.addEventListener('click', function() {
-             window.scrollTo({ top: 0, behavior: 'smooth' });
+             window.scrollTo({
+                 top: 0,
+                 behavior: 'smooth'
+             });
          });
 
          window.addEventListener('pageshow', function() {
@@ -135,6 +142,41 @@
 
              showPageLoading();
          });
+     </script>
+     <script>
+         const unreadMessagesUrl = document.body.dataset.unreadMessagesUrl;
+
+         function updateUnreadMessagesBadge() {
+             if (!unreadMessagesUrl) return;
+
+             fetch(unreadMessagesUrl, {
+                     headers: {
+                         'Accept': 'application/json'
+                     },
+                 })
+                 .then(response => response.json())
+                 .then(data => {
+                     window.dispatchEvent(new CustomEvent('messages:unread-updated', {
+                         detail: data,
+                     }));
+
+                     document.querySelectorAll('[data-unread-messages-badge]').forEach(badge => {
+                         const count = Number(data.count || 0);
+                         const label = badge.querySelector('span:last-child');
+
+                         badge.dataset.count = count;
+                         badge.classList.toggle('hidden', count === 0);
+
+                         if (label) {
+                             label.textContent = count > 99 ? '99+' : count;
+                         }
+                     });
+                 })
+                 .catch(() => {});
+         }
+
+         updateUnreadMessagesBadge();
+         window.setInterval(updateUnreadMessagesBadge, 3000);
      </script>
  </body>
 

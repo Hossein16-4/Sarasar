@@ -97,4 +97,14 @@ class User extends Authenticatable
         return Conversation::where('customer_id', $this->id)
             ->orWhere('hotel_id', $this->id);
     }
+
+    public function unreadMessagesCount(): int
+    {
+        return Message::whereHas('conversation', fn (Builder $query) => $query
+            ->where('customer_id', $this->id)
+            ->orWhere('hotel_id', $this->id))
+            ->where('sender_id', '!=', $this->id)
+            ->whereNull('read_at')
+            ->count();
+    }
 }

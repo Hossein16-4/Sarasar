@@ -43,6 +43,21 @@ class Conversation extends Model
     }
 
     /**
+     * Count of unread messages in this conversation, from the given user's perspective.
+     *
+     * Runs one query. Fine for a single conversation (e.g. the chat header),
+     * but for a list of many conversations prefer withCount() in the query
+     * that fetches them, to avoid an N+1 query per conversation.
+     */
+    public function unreadCountFor(User $user): int
+    {
+        return $this->messages()
+            ->where('sender_id', '!=', $user->id)
+            ->whereNull('read_at')
+            ->count();
+    }
+
+    /**
      * Find the existing conversation between a customer and a hotel, or create one.
      */
     public static function betweenCustomerAndHotel(User $customer, User $hotel): self

@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('messages')->name('messages.')->group(function () {
         Route::get('/', [ConversationController::class, 'index'])->name('index');
         Route::post('/start/{user}', [ConversationController::class, 'store'])->name('start');
+        Route::get('/unread-count', [MessageController::class, 'unreadCount'])->name('unread-count');
         Route::get('/{conversation}', [ConversationController::class, 'show'])->name('show');
         Route::post('/{conversation}/messages', [MessageController::class, 'store'])->name('messages.store');
         Route::get('/{conversation}/poll', [MessageController::class, 'poll'])->name('messages.poll');

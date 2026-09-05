@@ -10,8 +10,9 @@
 
                 <div class="flex-1 min-w-0">
                     <h2 class="text-lg font-bold text-gray-900">{{ $hotel->user->name }}</h2>
-                    <p class="text-sm text-gray-400">{{ '@' . $hotel->username }}</p>
-
+                    <div class="flex items-center gap-2 mt-1">
+                        <p class="text-sm text-gray-400" dir="ltr">{{ '@' . $hotel->username }}</p>
+                    </div>
                     @if($hotel->star_rating)
                     <div class="flex gap-0.5 mt-1">
                         @for($i = 1; $i <= 5; $i++)
