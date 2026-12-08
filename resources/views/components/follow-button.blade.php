@@ -2,7 +2,7 @@
 {{-- resources/views/components/follow-button.blade.php --}}
 @props(['user'])
 
-@if(auth()->user()->isCustomer() && auth()->id() !== $user->id)
+@if(!auth()->user()->isBanned() && auth()->id() !== $user->id)
 <div
     x-data="{
         following: {{ $user->followed_by_me ? 'true' : 'false' }},
@@ -14,7 +14,7 @@
 
             this.following = !this.following;
 
-            fetch('{{ route('hotels.follow.toggle', $user) }}', {
+            fetch('{{ route('users.follow.toggle', $user) }}', {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,

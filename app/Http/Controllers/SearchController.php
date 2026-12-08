@@ -10,37 +10,63 @@ class SearchController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = trim((string) $request->query('q', ''));
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'type' => ['nullable', 'in:all,hotel,customer'],
+            'stars' => ['nullable', 'integer', 'between:1,5'],
+            'followers' => ['nullable', 'in:1000,10000,100000,1000000,10000000'],
+        ]);
+
+        $query = trim($validated['q'] ?? '');
         $searchQuery = preg_replace('/^@+/', '', $query) ?? '';
-        $city = trim((string) $request->query('city', ''));
+        $type = $validated['type'] ?? 'all';
+        $city = $type === 'customer' ? '' : trim($validated['city'] ?? '');
+        $minimumStars = $type === 'customer' || ! isset($validated['stars'])
+            ? null
+            : (int) $validated['stars'];
+        $minimumFollowers = isset($validated['followers']) ? (int) $validated['followers'] : null;
+        $hasSearch = $query !== ''
+            || $city !== ''
+            || $type !== 'all'
+            || $minimumStars !== null
+            || $minimumFollowers !== null;
 
-        $hotels = collect();
+        $users = collect();
 
-        if ($searchQuery !== '' || $city !== '') {
-            $hotelsQuery = User::where('role', 'hotel');
+        if ($hasSearch) {
+            $roles = $type === 'all' ? ['hotel', 'customer'] : [$type];
+            $usersQuery = User::query()->whereIn('role', $roles);
 
             if ($searchQuery !== '') {
-                $hotelsQuery->where(function ($userQuery) use ($searchQuery) {
+                $usersQuery->where(function ($userQuery) use ($searchQuery) {
                     $userQuery->where('name', 'like', "%{$searchQuery}%")
-                        ->orWhereHas('hotel', function ($hotelQuery) use ($searchQuery) {
-                            $hotelQuery->where('username', 'like', "%{$searchQuery}%");
-                        });
+                        ->orWhere('username', 'like', "%{$searchQuery}%");
                 });
             }
 
             if ($city !== '') {
-                $hotelsQuery->whereHas('hotel', function ($hotelQuery) use ($city) {
+                $usersQuery->whereHas('hotel', function ($hotelQuery) use ($city) {
                     $hotelQuery->where('city', 'like', "%{$city}%");
                 });
             }
 
-            $hotels = $hotelsQuery
+            if ($minimumStars !== null) {
+                $usersQuery->whereHas('hotel', fn ($hotelQuery) => $hotelQuery->where('star_rating', '>=', $minimumStars));
+            }
+
+            if ($minimumFollowers !== null) {
+                $usersQuery->has('followers', '>=', $minimumFollowers);
+            }
+
+            $users = $usersQuery
                 ->with('hotel')
+                ->withCount('followers')
                 ->withExists(['followers as followed_by_me' => fn ($q) => $q->where('follower_id', $request->user()->id)])
                 ->paginate(12)
                 ->withQueryString();
         }
 
-        return view('search', ['hotels' => $hotels, 'query' => $query, 'city' => $city]);
+        return view('search', compact('users', 'query', 'city', 'type', 'minimumStars', 'minimumFollowers', 'hasSearch'));
     }
 }

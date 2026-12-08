@@ -69,7 +69,7 @@
         </form>
         <div class="flex items-center gap-3 px-1">
             <span class="text-xs text-gray-400">{{ $reply->created_at->diffForHumans() }}</span>
-            @if($reply->user_id === auth()->id())
+            @if($reply->user_id === auth()->id() && !auth()->user()->isBanned())
             <button type="button" @click="draft = body; editing = true" class="text-xs text-gray-500 font-medium">ویرایش</button>
             <button type="button" @click="remove()" class="text-xs text-red-500 font-medium">حذف</button>
             @endif

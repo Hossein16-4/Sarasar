@@ -50,17 +50,16 @@
                     direction="ltr"
                     required
                     maxlength="255" />
-                <div x-show="role === 'hotel'" x-cloak>
-                    <x-inputs.text
-                        id="username"
-                        name="username"
-                        label="نام کاربری هتل"
-                        placeholder="hotel_username"
-                        direction="ltr"
-                        prefix="@"
-                        maxlength="30"
-                        x-bind:required="role === 'hotel'" />
+                <x-inputs.text
+                    id="username"
+                    name="username"
+                    label="نام کاربری (اختیاری)"
+                    placeholder="username"
+                    direction="ltr"
+                    prefix="@"
+                    maxlength="30" />
 
+                <div x-show="role === 'hotel'" x-cloak>
                     <x-inputs.text
                         id="city"
                         name="city"
@@ -81,6 +80,7 @@
                         name="star_rating"
                         label="امتیاز ستاره‌ای هتل(اختیاری)"
                         value="{{ old('star_rating') }}" />
+
                 </div>
 
                 <x-inputs.password-input
@@ -100,6 +100,14 @@
                     label="تکرار رمز عبور"
                     required
                     minlength="8" />
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-1" for="bio">بیوگرافی</label>
+                    <textarea id="bio" name="bio" rows="3" maxlength="1000" class="w-full rounded border px-4 py-2 focus:outline-none @error('bio') border-red-500 @enderror">{{ old('bio') }}</textarea>
+                    @error('bio')
+                    <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
+                    @enderror
+                </div>
 
                 <button
                     type="submit"

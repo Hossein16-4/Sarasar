@@ -10,18 +10,18 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Conversation extends Model
 {
     protected $fillable = [
-        'customer_id',
-        'hotel_id',
+        'user_one_id',
+        'user_two_id',
     ];
 
-    public function customer(): BelongsTo
+    public function userOne(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'customer_id');
+        return $this->belongsTo(User::class, 'user_one_id');
     }
 
-    public function hotel(): BelongsTo
+    public function userTwo(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'hotel_id');
+        return $this->belongsTo(User::class, 'user_two_id');
     }
 
     public function messages(): HasMany
@@ -39,7 +39,7 @@ class Conversation extends Model
      */
     public function otherParticipant(User $user): User
     {
-        return $user->id === $this->customer_id ? $this->hotel : $this->customer;
+        return $user->id === $this->user_one_id ? $this->userTwo : $this->userOne;
     }
 
     /**
@@ -58,13 +58,17 @@ class Conversation extends Model
     }
 
     /**
-     * Find the existing conversation between a customer and a hotel, or create one.
+     * Find or create a conversation with participants stored in stable ID order.
      */
-    public static function betweenCustomerAndHotel(User $customer, User $hotel): self
+    public static function betweenUsers(User $userOne, User $userTwo): self
     {
+        if ($userOne->id > $userTwo->id) {
+            [$userOne, $userTwo] = [$userTwo, $userOne];
+        }
+
         return static::firstOrCreate([
-            'customer_id' => $customer->id,
-            'hotel_id' => $hotel->id,
+            'user_one_id' => $userOne->id,
+            'user_two_id' => $userTwo->id,
         ]);
     }
 }

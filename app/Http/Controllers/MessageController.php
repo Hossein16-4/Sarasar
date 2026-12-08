@@ -13,7 +13,7 @@ class MessageController extends Controller
     {
         $user = $request->user();
         $conversationCounts = $user->conversations()
-            ->withCount(['messages as unread_count' => fn($query) => $query
+            ->withCount(['messages as unread_count' => fn ($query) => $query
                 ->where('sender_id', '!=', $user->id)
                 ->whereNull('read_at')])
             ->pluck('unread_count', 'id');
@@ -87,7 +87,7 @@ class MessageController extends Controller
             ->oldest()
             ->get();
 
-        $html = $messages->map(fn($message) => view('components.message-bubble', [
+        $html = $messages->map(fn ($message) => view('components.message-bubble', [
             'message' => $message,
             'authUserId' => $request->user()->id,
         ])->render())->implode('');
@@ -101,7 +101,7 @@ class MessageController extends Controller
 
     private function authorizeParticipant(Conversation $conversation, User $user): void
     {
-        if ($conversation->customer_id !== $user->id && $conversation->hotel_id !== $user->id) {
+        if ($conversation->user_one_id !== $user->id && $conversation->user_two_id !== $user->id) {
             abort(403);
         }
     }

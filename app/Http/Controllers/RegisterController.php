@@ -26,13 +26,12 @@ class RegisterController extends Controller
             'password' => 'required|string|min:8|max:72|confirmed',
 
             'username' => [
-                'required_if:role,hotel',
                 'nullable',
                 'string',
                 'min:3',
                 'max:30',
                 'regex:/^[a-z0-9_.]+$/',
-                'unique:hotels,username',
+                'unique:users,username',
             ],
             'city' => 'required_if:role,hotel|nullable|string|max:255',
             'address' => 'nullable|string|max:255',
@@ -43,18 +42,18 @@ class RegisterController extends Controller
         $user = DB::transaction(function () use ($validated) {
             $user = User::create([
                 'name' => $validated['name'],
+                'username' => $validated['username'] ?? null,
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'role' => $validated['role'],
+                'bio' => $validated['bio'] ?? null,
             ]);
 
             if ($validated['role'] === 'hotel') {
                 $user->hotel()->create([
-                    'username' => $validated['username'],
                     'city' => $validated['city'],
                     'address' => $validated['address'] ?? null,
                     'star_rating' => $validated['star_rating'] ?? null,
-                    'bio' => $validated['bio'] ?? null,
                 ]);
             }
 

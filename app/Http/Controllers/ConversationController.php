@@ -15,7 +15,7 @@ class ConversationController extends Controller
         $user = $request->user();
 
         $conversations = $user->conversations()
-            ->with(['customer', 'hotel', 'lastMessage'])
+            ->with(['userOne', 'userTwo', 'lastMessage'])
             ->withCount(['messages as unread_count' => fn ($query) => $query
                 ->where('sender_id', '!=', $user->id)
                 ->whereNull('read_at')])
@@ -30,7 +30,7 @@ class ConversationController extends Controller
     {
         $this->authorizeParticipant($conversation, $request->user());
 
-        $conversation->load(['customer', 'hotel', 'messages.sender']);
+        $conversation->load(['userOne', 'userTwo', 'messages.sender']);
 
         // Mark messages sent by the other participant as read.
         $conversation->messages()
@@ -55,20 +55,14 @@ class ConversationController extends Controller
             abort(422, 'نمی‌توانید با خودتان گفتگو شروع کنید.');
         }
 
-        if ($authUser->isCustomer() && $user->isHotel()) {
-            $conversation = Conversation::betweenCustomerAndHotel($authUser, $user);
-        } elseif ($authUser->isHotel() && $user->isCustomer()) {
-            $conversation = Conversation::betweenCustomerAndHotel($user, $authUser);
-        } else {
-            abort(422, 'گفتگو فقط بین مشتری و هتل امکان‌پذیر است.');
-        }
+        $conversation = Conversation::betweenUsers($authUser, $user);
 
         return redirect()->route('messages.show', $conversation);
     }
 
     private function authorizeParticipant(Conversation $conversation, User $user): void
     {
-        if ($conversation->customer_id !== $user->id && $conversation->hotel_id !== $user->id) {
+        if ($conversation->user_one_id !== $user->id && $conversation->user_two_id !== $user->id) {
             abort(403);
         }
     }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -18,10 +19,12 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
         'role',
         'avatar',
+        'bio',
     ];
 
     protected $hidden = [
@@ -39,6 +42,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'banned_at' => 'datetime',
         ];
     }
 
@@ -50,6 +54,21 @@ class User extends Authenticatable
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);
+    }
+
+    public function submittedReports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'reporter_id');
+    }
+
+    public function reportsOnUser(): MorphMany
+    {
+        return $this->morphMany(Report::class, 'reportable');
+    }
+
+    public function reviewedReports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'reviewed_by');
     }
 
     public function isHotel(): bool
@@ -67,42 +86,42 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    public function isBanned(): bool
+    {
+        return $this->banned_at !== null;
+    }
+
     public function followers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'follows', 'hotel_id', 'follower_id')->withTimestamps();
+        return $this->belongsToMany(User::class, 'follows', 'following_id', 'follower_id')->withTimestamps();
     }
 
     public function following(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'follows', 'follower_id', 'hotel_id')->withTimestamps();
+        return $this->belongsToMany(User::class, 'follows', 'follower_id', 'following_id')->withTimestamps();
     }
 
-    public function conversationsAsCustomer(): HasMany
+    public function conversationsAsUserOne(): HasMany
     {
-        return $this->hasMany(Conversation::class, 'customer_id');
+        return $this->hasMany(Conversation::class, 'user_one_id');
     }
 
-    public function conversationsAsHotel(): HasMany
+    public function conversationsAsUserTwo(): HasMany
     {
-        return $this->hasMany(Conversation::class, 'hotel_id');
+        return $this->hasMany(Conversation::class, 'user_two_id');
     }
 
-    /**
-     * All conversations this user takes part in, regardless of role.
-     * Not a true Eloquent relation (the user can match either FK column),
-     * so it returns a query builder instead.
-     */
     public function conversations(): Builder
     {
-        return Conversation::where('customer_id', $this->id)
-            ->orWhere('hotel_id', $this->id);
+        return Conversation::where('user_one_id', $this->id)
+            ->orWhere('user_two_id', $this->id);
     }
 
     public function unreadMessagesCount(): int
     {
         return Message::whereHas('conversation', fn (Builder $query) => $query
-            ->where('customer_id', $this->id)
-            ->orWhere('hotel_id', $this->id))
+            ->where('user_one_id', $this->id)
+            ->orWhere('user_two_id', $this->id))
             ->where('sender_id', '!=', $this->id)
             ->whereNull('read_at')
             ->count();

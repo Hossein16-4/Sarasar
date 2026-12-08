@@ -47,7 +47,27 @@
                     direction="rtl"
                     required
                     maxlength="255" />
-
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-1" for="bio">بیوگرافی</label>
+                    <textarea
+                        id="bio"
+                        name="bio"
+                        rows="4"
+                        maxlength="1000"
+                        class="w-full px-4 py-2 border rounded focus:outline-none @error('bio') border-red-500 @enderror">{{ old('bio', $user->bio) }}</textarea>
+                    @error('bio')
+                    <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+                <x-inputs.text
+                    id="username"
+                    name="username"
+                    label="نام کاربری (اختیاری)"
+                    value="{{ $user->username }}"
+                    direction="ltr"
+                    prefix="@"
+                    maxlength="30"
+                    placeholder="old_username" />
                 @if($user->isHotel())
                 <hr class="my-4">
                 <p class="text-sm text-gray-500 mb-3">اطلاعات هتل</p>
@@ -73,23 +93,6 @@
                     name="star_rating"
                     label="امتیاز ستاره‌ای هتل"
                     value="{{ old('star_rating', $user->hotel->star_rating) }}" />
-
-                <div class="mb-4">
-                    <label class="block text-gray-700 mb-1" for="bio">بیوگرافی</label>
-                    <textarea
-                        id="bio"
-                        name="bio"
-                        rows="4"
-                        maxlength="1000"
-                        class="w-full px-4 py-2 border rounded focus:outline-none @error('bio') border-red-500 @enderror">{{ old('bio', $user->hotel->bio) }}</textarea>
-                    @error('bio')
-                    <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <p class="text-xs text-gray-400 mb-4">
-                    نام کاربری فعلاً از همین‌جا قابل تغییر نیست چون لینک‌های اشتراک‌گذاری‌شده رو خراب می‌کنه.
-                </p>
                 @endif
                 <button
                     type="submit"

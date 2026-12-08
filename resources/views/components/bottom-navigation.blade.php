@@ -20,7 +20,7 @@
             <x-nav-link url="{{ route('settings.index') }}" :active="request()->is('settings*')" icon="gear">تنظیمات</x-nav-link>
         </div>
 
-        @if(auth()->user()->isHotel())
+        @if(!auth()->user()->isBanned())
         <a href="{{ route('posts.create') }}" class="mt-7 flex items-center justify-center gap-2 rounded-xl bg-cyan-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-700">
             <i class="fas fa-plus"></i>
             <span>ایجاد پست</span>
@@ -41,7 +41,7 @@
     <div class="mx-auto flex h-16 max-w-lg items-stretch justify-around">
         <x-nav-link url="{{ route('home') }}" :active="request()->is('/')" icon="home" :mobile="true">خانه</x-nav-link>
         <x-nav-link url="{{ route('search') }}" :active="request()->is('search')" icon="search" :mobile="true">جستجو</x-nav-link>
-        @if(auth()->user()->isHotel())
+        @if(!auth()->user()->isBanned())
         <a href="{{ route('posts.create') }}" class="-mt-3 flex min-w-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-cyan-700">
             <span class="flex h-11 w-11 items-center justify-center rounded-full bg-cyan-600 text-xl text-white shadow-lg shadow-cyan-600/25"><i class="fas fa-plus"></i></span>
             <span>ایجاد</span>

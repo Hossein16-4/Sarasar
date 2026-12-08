@@ -5,7 +5,6 @@
         <x-post-card :post="$post" />
         @empty
         <div class="text-center text-gray-400 mt-16">
-            <i class="fas fa-image text-4xl mb-3"></i>
             <p>هنوز پستی منتشر نشده.</p>
         </div>
         @endforelse

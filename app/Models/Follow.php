@@ -9,7 +9,7 @@ class Follow extends Model
 {
     protected $fillable = [
         'follower_id',
-        'hotel_id',
+        'following_id',
     ];
 
     public function follower(): BelongsTo
@@ -17,8 +17,8 @@ class Follow extends Model
         return $this->belongsTo(User::class, 'follower_id');
     }
 
-    public function hotel(): BelongsTo
+    public function following(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'hotel_id');
+        return $this->belongsTo(User::class, 'following_id');
     }
 }

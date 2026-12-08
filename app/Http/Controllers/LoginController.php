@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Hotel;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,16 +33,16 @@ class LoginController extends Controller
         } else {
             $username = ltrim($loginInput, '@');
 
-            $hotel = Hotel::where('username', $username)->first();
+            $user = User::where('username', $username)->first();
 
-            if (! $hotel) {
+            if (! $user) {
                 return back()->withErrors([
                     'login' => 'ایمیل/نام کاربری یا رمز عبور اشتباه است!',
                 ])->onlyInput('login');
             }
 
             $credentials = [
-                'email' => $hotel->user->email,
+                'email' => $user->email,
                 'password' => $request->input('password'),
             ];
         }

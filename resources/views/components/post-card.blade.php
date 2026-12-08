@@ -94,11 +94,13 @@
                     setTimeout(() => countPulse = false, 300);
                 });
             ">
+            @if(!auth()->user()->isBanned())
             <button type="button" @click="toggle()" class="text-2xl">
                 <i
                     class="fas fa-heart transition-colors"
                     :class="[liked ? 'text-red-500' : 'text-gray-300', heartPop && 'heart-pop']"></i>
             </button>
+            @endif
             <span
                 class="text-gray-600 text-sm font-medium"
                 :class="countPulse && 'like-count-pulse'"

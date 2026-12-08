@@ -57,6 +57,7 @@
                 x-transition:leave-start="opacity-100 translate-y-0"
                 x-transition:leave-end="opacity-0 -translate-y-2"
                 class="px-4 pb-4">
+                @if(!auth()->user()->isBanned())
                 <form
                     class="flex gap-2 mb-4"
                     @submit.prevent.stop="
@@ -70,6 +71,9 @@
                         class="flex-1 text-sm border border-gray-200 rounded-full px-4 py-2 focus:outline-none focus:border-blue-400">
                     <button type="submit" class="text-blue-600 font-medium text-sm px-2">ارسال</button>
                 </form>
+                @else
+                <p class="mb-4 text-sm text-slate-500">حساب شما امکان ثبت دیدگاه ندارد.</p>
+                @endif
 
                 <div id="comments-list-root">
                     @foreach($comments as $comment)

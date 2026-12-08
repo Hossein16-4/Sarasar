@@ -11,8 +11,8 @@
                 <x-inputs.text
                     id="login"
                     name="login"
-                    label="ایمیل یا نام کاربری هتل"
-                    placeholder="email@example.com یا @hotel_username"
+                    label="ایمیل یا نام کاربری"
+                    placeholder="email@example.com یا @username"
                     direction="ltr"
                     required
                     maxlength="255" />

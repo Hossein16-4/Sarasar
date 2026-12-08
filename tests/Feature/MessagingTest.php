@@ -6,6 +6,10 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 
+beforeEach(function () {
+    $this->withoutVite();
+});
+
 test('sent messages align to the right and received messages to the left', function () {
     $now = Carbon::now();
 
@@ -41,14 +45,14 @@ test('conversation list shows the unread badge count', function () {
     $customer = User::factory()->make(['id' => 1, 'role' => 'customer', 'name' => 'مشتری']);
     $hotel = User::factory()->make(['id' => 2, 'role' => 'hotel', 'name' => 'هتل']);
     $conversation = new Conversation([
-        'customer_id' => $customer->id,
-        'hotel_id' => $hotel->id,
+        'user_one_id' => $customer->id,
+        'user_two_id' => $hotel->id,
     ]);
     $conversation->id = 99;
     $conversation->exists = true;
     $conversation->unread_count = 2;
-    $conversation->setRelation('customer', $customer);
-    $conversation->setRelation('hotel', $hotel);
+    $conversation->setRelation('userOne', $customer);
+    $conversation->setRelation('userTwo', $hotel);
 
     $lastMessage = new Message([
         'id' => 10,
@@ -74,6 +78,36 @@ test('conversation list shows the unread badge count', function () {
         ->toContain('data-unread-count="2"')
         ->toContain('2');
 });
+
+test('any two account roles can start one shared conversation', function (string $firstRole, string $secondRole) {
+    $firstUser = User::factory()->create(['role' => $firstRole]);
+    $secondUser = User::factory()->create(['role' => $secondRole]);
+
+    $this->actingAs($firstUser)
+        ->post(route('messages.start', $secondUser))
+        ->assertRedirect();
+
+    $conversation = Conversation::query()->firstOrFail();
+
+    expect($conversation->user_one_id)->toBe(min($firstUser->id, $secondUser->id))
+        ->and($conversation->user_two_id)->toBe(max($firstUser->id, $secondUser->id));
+
+    $this->actingAs($secondUser)
+        ->post(route('messages.start', $firstUser))
+        ->assertRedirect(route('messages.show', $conversation));
+
+    expect(Conversation::query()->count())->toBe(1);
+})->with([
+    'customer to customer' => ['customer', 'customer'],
+    'customer to hotel' => ['customer', 'hotel'],
+    'customer to admin' => ['customer', 'admin'],
+    'hotel to customer' => ['hotel', 'customer'],
+    'hotel to hotel' => ['hotel', 'hotel'],
+    'hotel to admin' => ['hotel', 'admin'],
+    'admin to customer' => ['admin', 'customer'],
+    'admin to hotel' => ['admin', 'hotel'],
+    'admin to admin' => ['admin', 'admin'],
+]);
 
 test('sent message shows single tick until read', function () {
     $sentMessage = new Message([

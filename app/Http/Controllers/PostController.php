@@ -77,16 +77,20 @@ class PostController extends Controller
     {
         abort_unless($request->user()->id === $post->user_id, 403);
 
-        $post->load(['media', 'user.hotel']);
+        $post->load(['media', 'user']);
         $mediaPaths = $post->media->pluck('path');
-        $hotelUsername = $post->user->hotel->username;
+        $username = $post->user->username;
         $post->delete();
 
         foreach ($mediaPaths as $path) {
             Storage::disk('public')->delete($path);
         }
 
-        return redirect()->route('hotels.show', ['hotel' => $hotelUsername])->with('success', 'پست با موفقیت حذف شد.');
+        $redirect = $username
+            ? redirect()->route('profiles.show', ['user' => $username])
+            : redirect()->route('profiles.show.id', $post->user);
+
+        return $redirect->with('success', 'پست با موفقیت حذف شد.');
     }
 
     public function show(Post $post, Request $request)

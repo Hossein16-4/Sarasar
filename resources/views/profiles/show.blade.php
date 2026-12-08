@@ -1,48 +1,53 @@
-<x-layout title="{{ $hotel->user->name }}">
+<x-layout title="{{ $user->name }}">
     <div class="w-full max-w-xl mx-auto px-4 mt-6 mb-24">
 
         <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-4">
             <div class="flex items-start gap-4">
                 <img
-                    src="{{ $hotel->user->avatar ? asset('storage/' . $hotel->user->avatar) : asset('images/default-avatar.png') }}"
-                    alt="{{ $hotel->user->name }}"
+                    src="{{ $user->avatar ? asset('storage/' . $user->avatar) : asset('images/default-avatar.png') }}"
+                    alt="{{ $user->name }}"
                     class="w-20 h-20 rounded-full object-cover flex-shrink-0">
 
                 <div class="flex-1 min-w-0">
-                    <h2 class="text-lg font-bold text-gray-900">{{ $hotel->user->name }}</h2>
+                    <h2 class="text-lg font-bold text-gray-900">{{ $user->name }}</h2>
                     <div class="flex items-center gap-2 mt-1">
-                        <p class="text-sm text-gray-400" dir="ltr">{{ '@' . $hotel->username }}</p>
+                        @if($user->username)
+                        <p class="text-sm text-gray-400" dir="ltr">{{ '@' . $user->username }}</p>
+                        @endif
                     </div>
-                    @if($hotel->star_rating)
+                    @if($user->hotel?->star_rating)
                     <div class="flex gap-0.5 mt-1">
                         @for($i = 1; $i <= 5; $i++)
-                            <i class="fas fa-star text-xs {{ $i <= $hotel->star_rating ? 'text-yellow-400' : 'text-gray-200' }}"></i>
+                            <i class="fas fa-star text-xs {{ $i <= $user->hotel->star_rating ? 'text-yellow-400' : 'text-gray-200' }}"></i>
                             @endfor
                     </div>
                     @endif
                 </div>
 
                 <div class="pt-1 flex items-center gap-2">
-                    @if(auth()->user()->isCustomer())
-                    <form method="POST" action="{{ route('messages.start', $hotel->user) }}">
+                    @if(!auth()->user()->isBanned() && auth()->id() !== $user->id)
+                    <form method="POST" action="{{ route('messages.start', $user) }}">
                         @csrf
                         <button type="submit" class="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-600 transition hover:bg-gray-50" title="ارسال پیام">
                             <i class="fas fa-comment"></i>
                         </button>
                     </form>
                     @endif
-                    <x-follow-button :user="$hotel->user" />
+                    <x-follow-button :user="$user" />
+                    <x-report-button :reportable="$user" type="user" />
                 </div>
             </div>
 
-            @if($hotel->bio)
-            <p class="text-sm text-gray-700 mt-4 whitespace-pre-line">{{ $hotel->bio }}</p>
+            @if($user->bio)
+            <p class="text-sm text-gray-700 mt-4 whitespace-pre-line">{{ $user->bio }}</p>
             @endif
 
             <div class="flex items-center gap-4 mt-4 text-sm text-gray-500">
-                <span><i class="fas fa-location-dot ml-1"></i>{{ $hotel->city }}</span>
-                <span><strong class="text-gray-900">{{ $hotel->user->followers_count }}</strong> دنبال‌کننده</span>
-                <span><strong class="text-gray-900">{{ $hotel->user->posts_count }}</strong> پست</span>
+                @if($user->isHotel() && $user->hotel?->city)
+                <span><i class="fas fa-location-dot ml-1"></i>{{ $user->hotel?->city }}</span>
+                @endif
+                <span><strong class="text-gray-900">{{ $user->followers_count }}</strong> دنبال‌کننده</span>
+                <span><strong class="text-gray-900">{{ $user->posts_count }}</strong> پست</span>
             </div>
 
         </div>

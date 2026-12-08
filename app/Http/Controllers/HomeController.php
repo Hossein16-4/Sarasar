@@ -24,28 +24,19 @@ class HomeController extends Controller
         if ($user->isAdmin()) {
             return redirect()->route('admin.dashboard');
         }
-        $following = $user->isCustomer()
-            ? $user->following()
-                ->with('hotel')
-                ->orderByPivot('created_at', 'desc')
-                ->get()
-            : collect();
+        $following = $user->following()
+            ->with('hotel')
+            ->orderByPivot('created_at', 'desc')
+            ->get();
+        $followingIds = $following->modelKeys();
 
-        if ($user->isHotel()) {
-            $feedQuery = $this->postFeedQuery($user)
-                ->where('user_id', '!=', $user->id)
-                ->whereHas('user', fn ($query) => $query->where('role', 'hotel'));
-        } else {
-            $followingIds = $user->following()->pluck('users.id');
-
-            $feedQuery = $this->postFeedQuery($user)->where(function ($query) use ($followingIds, $user) {
-                $query->whereIn('user_id', $followingIds)
-                    ->orWhere(function ($query) use ($followingIds, $user) {
-                        $query->whereNotIn('user_id', $followingIds->push($user->id))
-                            ->whereHas('user', fn ($query) => $query->where('role', 'hotel'));
-                    });
-            });
-        }
+        $feedQuery = $this->postFeedQuery($user)->where(function ($query) use ($followingIds, $user) {
+            $query->whereIn('user_id', $followingIds)
+                ->orWhere(function ($query) use ($followingIds, $user) {
+                    $query->whereNotIn('user_id', [...$followingIds, $user->id])
+                        ->whereHas('user', fn ($query) => $query->where('role', 'hotel'));
+                });
+        });
 
         $posts = $feedQuery
             ->withExists(['views as viewed_by_me' => fn ($query) => $query->where('user_id', $user->id)])

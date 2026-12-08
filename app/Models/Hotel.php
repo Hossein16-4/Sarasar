@@ -8,11 +8,9 @@ class Hotel extends Model
 {
     protected $fillable = [
         'user_id',
-        'username',
         'city',
         'address',
         'star_rating',
-        'bio',
     ];
 
     public function user()

@@ -45,9 +45,6 @@
      @auth
      <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur md:mr-64">
          <div class="mx-auto flex min-h-20 w-full max-w-7xl items-center gap-5 px-4 py-3 md:px-8" dir="ltr">
-             <a href="{{ route('home') }}" class="flex h-16 w-28 shrink-0 items-center justify-center border-r border-slate-200 p-0 pr-4" aria-label="صفحه اصلی">
-                 <img src="{{ asset('favicon.png') }}" alt="SaraSar" class="h-14 w-24 object-contain">
-             </a>
              @if($following !== null)
              <div class="min-w-0 flex-1">
                  <x-following-carousel :items="$following" :user="auth()->user()" />

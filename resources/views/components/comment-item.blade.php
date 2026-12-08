@@ -73,15 +73,18 @@
 
             <div class="flex items-center gap-3 mt-1 px-1">
                 <span class="text-xs text-gray-400">{{ $comment->created_at->diffForHumans() }}</span>
+                @if(!auth()->user()->isBanned())
                 <button type="button" @click="replying = !replying" class="text-xs text-gray-500 font-medium">
                     پاسخ
                 </button>
-                @if($comment->user_id === auth()->id())
+                @endif
+                @if($comment->user_id === auth()->id() && !auth()->user()->isBanned())
                 <button type="button" @click="draft = body; editing = true" class="text-xs text-gray-500 font-medium">ویرایش</button>
                 <button type="button" @click="remove()" class="text-xs text-red-500 font-medium">حذف</button>
                 @endif
             </div>
 
+            @if(!auth()->user()->isBanned())
             <form
                 x-show="replying"
                 x-cloak
@@ -98,6 +101,7 @@
                     class="flex-1 text-sm border border-gray-200 rounded-full px-3 py-1.5 focus:outline-none focus:border-blue-400">
                 <button type="submit" class="text-blue-600 font-medium text-xs">ارسال</button>
             </form>
+            @endif
 
             <div id="replies-{{ $comment->id }}" class="mt-2 mr-2 border-r-2 border-gray-100 pr-3 space-y-2">
                 @foreach($comment->replies as $reply)

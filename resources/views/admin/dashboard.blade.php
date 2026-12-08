@@ -20,6 +20,10 @@
                 <p class="text-xs text-gray-500 mt-1">پست‌ها</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-4 text-center">
+                <p class="text-2xl font-bold text-gray-900">{{ $stats['total_reports'] }}</p>
+                <p class="text-xs text-gray-500 mt-1">گزارش‌ها</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-100 p-4 text-center">
                 <p class="text-2xl font-bold text-gray-900">{{ $stats['total_comments'] }}</p>
                 <p class="text-xs text-gray-500 mt-1">کامنت‌ها</p>
             </div>
@@ -35,6 +39,9 @@
             </a>
             <a href="{{ route('admin.posts.index') }}" class="block bg-white rounded-2xl border border-gray-100 p-4 font-semibold text-gray-800">
                 مدیریت پست‌ها <i class="fas fa-chevron-left float-left text-gray-300"></i>
+            </a>
+            <a href="{{ route('admin.reports.index') }}" class="block bg-white rounded-2xl border border-gray-100 p-4 font-semibold text-gray-800">
+                مدیریت گزارش‌ها <i class="fas fa-chevron-left float-left text-gray-300"></i>
             </a>
         </div>
     </div>
